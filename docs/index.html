@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adoptiongrid live demo</title>
+<meta name="description" content="Feature adoption analytics in Go with cohort retention grid, activation funnel, segment splits, power users, and churn risk.">
+<style>
+:root{
+  --ink:#10202e; --muted:#4c6070; --card:#ffffff; --line:#dce6ee;
+  --teal:#0e7c86; --indigo:#3d4fb8; --amber:#e08a1e; --rose:#c94f6d;
+  --radius:18px; --shadow:0 10px 30px rgba(16,42,67,.12);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#f2f6f9;line-height:1.5}
+a{color:var(--indigo)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+.hero{background:linear-gradient(125deg,#073b4c 0%,#0e7c86 38%,#3d4fb8 78%,#6a4fb8 100%);color:#fff;padding:3.2rem 1.25rem 4.6rem;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,196,86,.5),transparent 65%);top:-160px;right:-90px}
+.hero-inner{max-width:68rem;margin:0 auto;position:relative;z-index:1}
+.eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;font-weight:700;color:#bfe8ec;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);margin:.35rem 0 .6rem;line-height:1.05}
+.hero p.lede{max-width:42rem;font-size:1.12rem;color:#e6f3f5;margin:0 0 1.4rem}
+.hero .cta{display:inline-block;background:#ffc456;color:#3a2703;font-weight:700;padding:.7rem 1.3rem;border-radius:999px;text-decoration:none}
+.hero .cta:hover{background:#ffd07a}
+main{max-width:68rem;margin:-2.6rem auto 3rem;padding:0 1.25rem;position:relative;z-index:2}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.4rem}
+.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem 1.2rem}
+.stat .num{font-size:1.9rem;font-weight:800;line-height:1.1}
+.stat .label{color:var(--muted);font-size:.9rem}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.5rem;margin-bottom:1.4rem}
+.card h2{margin:.1rem 0 .4rem;font-size:1.35rem}
+.card .sub{color:var(--muted);margin:0 0 1.1rem}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.tabs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:.45rem 1.05rem;font-weight:700;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.bar-row{display:grid;grid-template-columns:8.5rem 1fr 7.5rem;gap:.8rem;align-items:center;margin:.55rem 0}
+.bar-track{background:#e7eef4;border-radius:999px;height:1.15rem;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;width:0;transition:width 1s ease}
+.bar-meta{color:var(--muted);font-size:.88rem;text-align:right}
+.funnel{display:grid;gap:.55rem}
+.funnel-step{border-radius:12px;color:#fff;padding:.7rem 1rem;display:flex;justify-content:space-between;font-weight:700;min-width:11rem}
+table.grid{border-collapse:separate;border-spacing:3px;width:100%;font-size:.82rem}
+table.grid th{color:var(--muted);font-weight:600;padding:.25rem}
+table.grid td{border-radius:7px;text-align:center;padding:.42rem .2rem;font-weight:600;min-width:3.1rem}
+table.grid td.cohort{background:#eef3f7;text-align:left;padding-left:.6rem;white-space:nowrap}
+table.grid td.pending{background:#f4f6f8;color:#93a5b3;font-weight:500}
+.scroll{overflow-x:auto}
+.segments{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.segment{border:1px solid var(--line);border-radius:14px;padding:1.1rem}
+.segment h3{margin:.1rem 0 .6rem;text-transform:capitalize}
+.segment .big{font-size:1.7rem;font-weight:800}
+.segment p{margin:.3rem 0;color:var(--muted);font-size:.92rem}
+.risk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}
+.risk div{border-radius:14px;padding:1.1rem;color:#fff}
+.risk .num{font-size:1.8rem;font-weight:800}
+footer{max-width:68rem;margin:0 auto 2.5rem;padding:0 1.25rem;color:var(--muted);font-size:.92rem}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.bar-fill{transition:none}}
+@media (max-width:560px){.bar-row{grid-template-columns:6.2rem 1fr}.bar-meta{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Feature adoption analytics in Go</p>
+    <h1>adoptiongrid</h1>
+    <p class="lede">Adoption rates, activation funnel, cohort retention grid, segment splits, power users, and churn risk from one event export, with immature cohort weeks censored instead of counted as zero.</p>
+    <a class="cta" href="https://github.com/mekala27-45/adoptiongrid">View the repository</a>
+  </div>
+</header>
+<main>
+  <section class="stats" aria-label="Headline numbers from the demo dataset">
+    <div class="stat"><div class="num">438</div><div class="label">users, 8 weekly cohorts</div></div>
+    <div class="stat"><div class="num">54.3%</div><div class="label">activation rate</div></div>
+    <div class="stat"><div class="num">57.5%</div><div class="label">search adoption, the leader</div></div>
+    <div class="stat"><div class="num">202</div><div class="label">power users, 92.7% of feature events</div></div>
+    <div class="stat"><div class="num">263</div><div class="label">high churn risk users</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Explore the demo report</h2>
+    <p class="sub">Sample data matches the verified demo run: 438 users, 8,053 events, 2026-01-05 to 2026-03-29.</p>
+    <div class="tabs" role="tablist" aria-label="Report views">
+      <button role="tab" id="tab-adoption" aria-selected="true" aria-controls="panel-adoption">Adoption</button>
+      <button role="tab" id="tab-cohorts" aria-selected="false" aria-controls="panel-cohorts">Cohort grid</button>
+      <button role="tab" id="tab-segments" aria-selected="false" aria-controls="panel-segments">Segments</button>
+    </div>
+    <p class="sr-only" aria-live="polite" id="view-status">Showing adoption view</p>
+
+    <div id="panel-adoption" role="tabpanel" aria-labelledby="tab-adoption">
+      <div id="feature-bars"></div>
+      <h3>Activation funnel</h3>
+      <div class="funnel" id="funnel"></div>
+    </div>
+
+    <div id="panel-cohorts" role="tabpanel" aria-labelledby="tab-cohorts" hidden>
+      <div class="scroll"><table class="grid" id="cohort-table" aria-label="Cohort retention grid, percent active by week since signup"></table></div>
+      <p class="sub">Pending cells had not finished when the data ends. They are excluded from the weighted retention curve, never read as zero.</p>
+      <h3>Weighted retention curve</h3>
+      <svg id="curve" viewBox="0 0 640 220" width="100%" role="img" aria-label="Retention curve falling from 52.5 percent in week 1 to 22 percent in week 11"></svg>
+    </div>
+
+    <div id="panel-segments" role="tabpanel" aria-labelledby="tab-segments" hidden>
+      <div class="segments" id="segment-cards"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Power users and churn risk</h2>
+    <p class="sub">Priority saves are former power users who have gone quiet. Named users appear only as hashes in every export.</p>
+    <div class="risk">
+      <div style="background:linear-gradient(135deg,#0e7c86,#3d4fb8)"><div class="num">202</div>power users driving 92.7% of feature events</div>
+      <div style="background:linear-gradient(135deg,#c94f6d,#8e2f4b)"><div class="num">263</div>high churn risk, inactive 21+ days</div>
+      <div style="background:linear-gradient(135deg,#e08a1e,#b45f06)"><div class="num">16</div>medium churn risk, inactive 14+ days</div>
+      <div style="background:linear-gradient(135deg,#3d4fb8,#6a4fb8)"><div class="num">10</div>priority saves to win back first</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <p class="sub">Point it at a CSV, JSON array, or JSON lines event export. Definitions live in one small config: activation event and window, power user threshold, churn inactivity span. Invalid rows refuse the input with every problem listed, duplicates are removed and counted, and reports export as text, Markdown, HTML, or JSON.</p>
+    <p><code>adoptiongrid analyze events.csv --config config.json --out reports/</code></p>
+  </section>
+</main>
+<footer>
+  adoptiongrid is open source under the MIT license.
+  <a href="https://github.com/mekala27-45/adoptiongrid">github.com/mekala27-45/adoptiongrid</a>
+</footer>
+<script>
+"use strict";
+const features = [
+  {name:"search", rate:57.5, adopters:252, repeat:95.6, median:6.1, color:"#0e7c86"},
+  {name:"dashboards", rate:40.4, adopters:177, repeat:92.1, median:5.8, color:"#3d4fb8"},
+  {name:"exports", rate:28.3, adopters:124, repeat:96.8, median:5.2, color:"#6a4fb8"},
+  {name:"automations", rate:13.5, adopters:59, repeat:100.0, median:4.1, color:"#e08a1e"},
+  {name:"integrations", rate:13.2, adopters:58, repeat:94.8, median:5.6, color:"#c94f6d"}
+];
+const funnel = [
+  {stage:"signed up", users:438, share:100.0, color:"#073b4c"},
+  {stage:"activated", users:238, share:54.3, color:"#0e7c86"},
+  {stage:"repeat feature use", users:207, share:47.3, color:"#3d4fb8"},
+  {stage:"power user", users:146, share:33.3, color:"#6a4fb8"}
+];
+const cohorts = [
+  {week:"2026-01-05", n:50, cells:[44.0,48.0,56.0,42.0,46.0,40.0,32.0,34.0,22.0,24.0,26.0,22.0]},
+  {week:"2026-01-12", n:51, cells:[47.1,52.9,64.7,54.9,52.9,41.2,37.3,29.4,31.4,29.4,27.5]},
+  {week:"2026-01-19", n:57, cells:[36.8,43.9,50.9,42.1,36.8,22.8,21.1,15.8,15.8,14.0]},
+  {week:"2026-01-26", n:52, cells:[40.4,55.8,46.2,44.2,34.6,34.6,26.9,23.1,25.0]},
+  {week:"2026-02-02", n:52, cells:[32.7,51.9,59.6,48.1,38.5,36.5,25.0,26.9]},
+  {week:"2026-02-09", n:58, cells:[36.2,48.3,50.0,50.0,48.3,41.4,37.9]},
+  {week:"2026-02-16", n:62, cells:[40.3,61.3,59.7,46.8,45.2,40.3]},
+  {week:"2026-02-23", n:56, cells:[33.9,57.1,60.7,55.4,46.4]}
+];
+const curve = [38.8,52.5,55.9,47.9,43.6,36.6,30.0,25.6,23.3,22.2,26.7,22.0];
+const segments = [
+  {name:"free", users:251, activation:39.4, week4:27.9, highRisk:184, color:"#c94f6d"},
+  {name:"pro", users:132, activation:70.5, week4:56.8, highRisk:63, color:"#3d4fb8"},
+  {name:"team", users:55, activation:83.6, week4:83.6, highRisk:16, color:"#0e7c86"}
+];
+
+const bars = document.getElementById("feature-bars");
+features.forEach(f => {
+  const row = document.createElement("div");
+  row.className = "bar-row";
+  row.innerHTML = "<div><strong>" + f.name + "</strong></div>" +
+    "<div class='bar-track'><div class='bar-fill' style='background:" + f.color + "' data-width='" + f.rate + "'></div></div>" +
+    "<div class='bar-meta'>" + f.rate.toFixed(1) + "% of users</div>";
+  row.title = f.adopters + " adopters, " + f.repeat.toFixed(1) + "% repeat rate, median " + f.median.toFixed(1) + " days to adopt";
+  bars.appendChild(row);
+});
+requestAnimationFrame(() => {
+  document.querySelectorAll(".bar-fill").forEach(el => { el.style.width = el.dataset.width + "%"; });
+});
+
+const funnelEl = document.getElementById("funnel");
+funnel.forEach(s => {
+  const step = document.createElement("div");
+  step.className = "funnel-step";
+  step.style.background = s.color;
+  step.style.width = Math.max(s.share, 30) + "%";
+  step.innerHTML = "<span>" + s.stage + "</span><span>" + s.users + " · " + s.share.toFixed(1) + "%</span>";
+  funnelEl.appendChild(step);
+});
+
+function cellColor(v) {
+  const t = Math.min(v / 65, 1);
+  const r = Math.round(232 - t * 218), g = Math.round(242 - t * 118), b = Math.round(246 - t * 112);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+const table = document.getElementById("cohort-table");
+let head = "<tr><th scope='col'>Cohort week</th><th scope='col'>Users</th>";
+for (let i = 0; i < 12; i++) head += "<th scope='col'>W" + i + "</th>";
+table.innerHTML = head + "</tr>";
+cohorts.forEach(c => {
+  const tr = document.createElement("tr");
+  let html = "<td class='cohort'>" + c.week + "</td><td class='cohort'>" + c.n + "</td>";
+  for (let i = 0; i < 12; i++) {
+    if (i < c.cells.length) {
+      const v = c.cells[i];
+      const dark = v > 42;
+      html += "<td style='background:" + cellColor(v) + ";color:" + (dark ? "#ffffff" : "#10202e") + "' title='" + c.week + " cohort, week " + i + ": " + v.toFixed(1) + "% active'>" + v.toFixed(0) + "%</td>";
+    } else {
+      html += "<td class='pending'>pending</td>";
+    }
+  }
+  tr.innerHTML = html;
+  table.appendChild(tr);
+});
+
+const svg = document.getElementById("curve");
+const maxY = 60, w = 640, h = 220, pad = 36;
+const x = i => pad + i * (w - pad * 2) / (curve.length - 1);
+const y = v => h - pad - (v / maxY) * (h - pad * 2);
+let points = curve.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
+let svgHtml = "<polyline points='" + points + "' fill='none' stroke='#0e7c86' stroke-width='3' stroke-linejoin='round'/>";
+curve.forEach((v, i) => {
+  svgHtml += "<circle cx='" + x(i) + "' cy='" + y(v) + "' r='4' fill='#3d4fb8'><title>Week " + i + ": " + v.toFixed(1) + "%</title></circle>";
+  svgHtml += "<text x='" + x(i) + "' y='" + (h - 12) + "' text-anchor='middle' font-size='11' fill='#4c6070'>W" + i + "</text>";
+});
+svg.innerHTML = svgHtml;
+
+const segEl = document.getElementById("segment-cards");
+segments.forEach(s => {
+  const card = document.createElement("div");
+  card.className = "segment";
+  card.innerHTML = "<h3 style='color:" + s.color + "'>" + s.name + "</h3>" +
+    "<div class='big'>" + s.week4.toFixed(1) + "%</div><p>week 4 retention</p>" +
+    "<p>" + s.users + " users · " + s.activation.toFixed(1) + "% activation</p>" +
+    "<p>" + s.highRisk + " high churn risk</p>";
+  segEl.appendChild(card);
+});
+
+const tabs = Array.from(document.querySelectorAll("[role='tab']"));
+const status = document.getElementById("view-status");
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => {
+      const selected = t === tab;
+      t.setAttribute("aria-selected", selected ? "true" : "false");
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !selected;
+    });
+    status.textContent = "Showing " + tab.textContent.toLowerCase() + " view";
+  });
+});
+</script>
+</body>
+</html>
